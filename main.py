@@ -134,7 +134,7 @@ def generate_response(question, relevant_chunks):
     return answer
 
 def main():
-    # load_text_documents_into_vector_store("./documents")
+    load_text_documents_into_vector_store("./documents")
 
     for question in questions:
         relevant_docs = query_documents(question, 2)
