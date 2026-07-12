@@ -12,9 +12,7 @@ them as context to a chat model.
 ## How it works
 
 ```
-documents/*.txt ─▶ chunk (overlap) ─▶ embed ─▶ ChromaDB
-                                                   │
-                          question ─▶ retrieve top-k chunks ─▶ prompt + chat model ─▶ answer
+![Basic RAG pipeline design](media/basic_rag_pipeline.png)
 ```
 
 1. **Load** — read `.txt` documents from a directory.
