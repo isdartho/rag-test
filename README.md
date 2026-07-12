@@ -1,81 +1,122 @@
-# RAG Test Project
+# rag-test
 
-This project demonstrates a Retrieval-Augmented Generation (RAG) system using ChromaDB as the vector store and OpenAI's embedding and language models.
+A minimal **Retrieval-Augmented Generation (RAG)** pipeline in Python. It loads
+text documents, splits them into overlapping chunks, embeds the chunks with an
+OpenAI-compatible embedding model, stores them in a local [ChromaDB](https://www.trychroma.com/)
+vector store, and answers questions by retrieving relevant chunks and passing
+them as context to a chat model.
 
-## Project Overview
+> This is a learning/experimentation project. The end-to-end pipeline lives in
+> `main.py`; the `src/` package contains a modular refactor of the same pieces.
 
-The application loads text documents from the `documents` directory, splits them into chunks, generates embeddings using OpenAI's embedding model, and stores them in a ChromaDB collection. It then asks a series of predefined questions (covering various topics like history, science, economics, etc.) and uses the vector store to retrieve relevant context for generating answers.
+## How it works
 
-## Features
+```
+documents/*.txt ─▶ chunk (overlap) ─▶ embed ─▶ ChromaDB
+                                                   │
+                          question ─▶ retrieve top-k chunks ─▶ prompt + chat model ─▶ answer
+```
 
-- Loads and processes text documents from a specified directory
-- Splits text into chunks for efficient retrieval
-- Generates embeddings using OpenAI's embedding model
-- Stores embeddings in a ChromaDB vector store for efficient similarity search
-- Retrieves relevant context for a set of predefined questions
-- Uses OpenAI's language model to generate answers based on the retrieved context
+1. **Load** — read `.txt` documents from a directory.
+2. **Chunk** — split each document into overlapping character windows.
+3. **Embed** — generate embeddings for each chunk via an OpenAI-compatible API.
+4. **Store** — upsert chunk text + embeddings into a persistent Chroma collection.
+5. **Query** — embed the question, retrieve the most similar chunks, and ask the
+   chat model to answer using only that context.
+
+## Requirements
+
+- Python **≥ 3.14**
+- [uv](https://docs.astral.sh/uv/) for dependency management
+- An OpenAI-compatible API endpoint (the code is configured for a Gemini-compatible
+  gateway, but any OpenAI-style base URL works)
 
 ## Setup
 
-1.  **Clone the repository** (if you haven't already)
-2.  **Install dependencies**:
-    ```bash
-    uv sync
-    ```
-    *This project uses `uv` for dependency management. Ensure you have [uv](https://docs.astral.sh/uv/) installed.*
-3.  **Configure environment variables**:
-    Create a `.env` file in the root directory with the following variables:
-    ```
-    OPENAI_API_KEY=your_openai_api_key
-    OPENAI_BASE_URL=your_openai_base_url (if using a proxy or custom endpoint)
-    OPENAI_MODEL=your_openai_model (e.g., gpt-4o)
-    OPENAI_EMBEDDING_MODEL=your_openai_embedding_model (e.g., text-embedding-3-small)
-    ```
-    *You can copy the `.env` file if an example is provided, or create one based on the example above.*
+```bash
+# Install dependencies (creates .venv automatically)
+uv sync
+```
+
+Create a `.env` file in the project root:
+
+```dotenv
+OPENAI_API_KEY=your-api-key
+OPENAI_BASE_URL=https://your-openai-compatible-endpoint/v1
+OPENAI_MODEL=your-chat-model
+OPENAI_EMBEDDING_MODEL=your-embedding-model
+CHROMA_DB_PERSIST_PATH=chroma_store
+CHROMA_DB_COLLECTION=doc_col
+```
+
+| Variable                 | Description                                        |
+| ------------------------ | -------------------------------------------------- |
+| `OPENAI_API_KEY`         | API key for the OpenAI-compatible provider         |
+| `OPENAI_BASE_URL`        | Base URL of the OpenAI-compatible endpoint         |
+| `OPENAI_MODEL`           | Chat model used to generate answers                |
+| `OPENAI_EMBEDDING_MODEL` | Model used to embed documents and queries          |
+| `CHROMA_DB_PERSIST_PATH` | Directory where the Chroma store is persisted      |
+| `CHROMA_DB_COLLECTION`   | Name of the Chroma collection                      |
 
 ## Usage
 
-Run the main script to ingest the documents and answer the questions:
+Place your `.txt` documents in a directory (e.g. `data/documents/`) and run the
+pipeline:
 
 ```bash
-python main.py
+uv run python main.py
 ```
 
-The script will:
-1.  Load documents from the `documents` directory.
-2.  Split each document into chunks (500 characters with 100 character overlap).
-3.  Generate embeddings for each chunk using the specified OpenAI embedding model.
-4.  Store the chunks and their embeddings in a ChromaDB collection named `doc_col`.
-5.  Iterate through a predefined list of questions.
-6.  For each question, retrieve the most relevant document chunks from the vector store.
-7.  Use the retrieved context and the OpenAI language model to generate an answer.
-8.  Print the question and the generated answer to the console.
+`main.py` ingests the documents into the vector store, then runs a built-in list
+of sample questions and prints the generated answers.
 
-## Project Structure
+> **Note:** `main.py` currently reads from `./documents` and persists to
+> `chroma_store`. Adjust the paths in `main.py` (or your `.env`) to point at the
+> `data/` directory if you keep documents there.
 
-- `documents/`: Directory containing the source text files (`.txt`) for ingestion.
-- `chroma_store/`: Directory where ChromaDB stores its data (created automatically).
-- `main.py`: The main script that orchestrates the document loading, embedding, storage, and question answering.
-- `.env`: Environment variables for OpenAI API configuration.
-- `.gitignore`: Specifies files and directories to be ignored by Git.
-- `pyproject.toml` & `uv.lock`: Dependency management files for `uv`.
-- `README.md`: This file.
+## Project structure
+
+```
+rag-test/
+├── main.py              # End-to-end RAG pipeline (ingest + query loop)
+├── src/                 # Modular refactor of the pipeline
+│   ├── config.py        # Loads settings from environment variables
+│   ├── loader.py        # Reads text documents from disk
+│   ├── chunker.py       # Character-based chunking with overlap
+│   ├── embedder.py      # OpenAI embedding client + embedding function
+│   ├── vector_store.py  # ChromaDB persistent client + collection
+│   └── pdfread.py       # PDF text extraction (PyPDF2) — experimental
+├── tests/               # Pytest unit tests
+├── data/
+│   ├── documents/       # Sample source documents (.txt, .pdf)
+│   └── chroma_store/    # Persisted vector store (generated)
+├── pyproject.toml
+└── uv.lock
+```
+
+## Testing
+
+Tests are written with `pytest`:
+
+```bash
+# Run the full suite
+uv run pytest
+
+# Run with coverage
+uv run pytest --cov=chunker --cov-report=term-missing
+```
+
+Test configuration lives in `pyproject.toml` (`[tool.pytest.ini_options]`), which
+adds `src/` to the path so modules import cleanly.
 
 ## Dependencies
 
-- `chromadb`
-- `openai`
-- `python-dotenv`
-
-See `pyproject.toml` for specific version constraints.
-
-## Notes
-
-- The `questions` list in `main.py` contains a diverse set of questions on various topics. Feel free to modify this list to test with your own questions.
-- The chunk size and overlap can be adjusted in the `split_text` function within `main.py`.
-- Ensure you have a valid OpenAI API key and sufficient quota for embedding and completion requests.
-- The ChromaDB persistence directory (`chroma_store`) will be created in the project root on the first run.
+- **chromadb** — local persistent vector database
+- **openai** — client for the OpenAI-compatible chat + embedding API
+- **langchain-text-splitters** — `RecursiveCharacterTextSplitter` used in `main.py`
+- **pypdf2** — PDF text extraction
+- **python-dotenv** — loads configuration from `.env`
 
 ## License
 
-This project is for educational and demonstration purposes. Please refer to the LICENSE file in the repository for licensing information.
+See [LICENSE](LICENSE).

@@ -11,6 +11,9 @@ chroma_store/
 
 # Virtual environments
 .venv
+.claude
+.coverage
+.DS_Store
 
 # Environment Variables
 .env
