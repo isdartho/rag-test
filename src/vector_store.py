@@ -5,7 +5,7 @@ from loader import load_document
 import chromadb
 from pathlib import Path
 
-chroma_client = chromadb.PersistentClient(path="./data/chroma_store")
+chroma_client = chromadb.PersistentClient(path=_CHROMA_DB_PATH)
 col_name = _CHROMA_DB_COLLECTION
 collection = chroma_client.get_or_create_collection(name=col_name, embedding_function=embed_function)
 
