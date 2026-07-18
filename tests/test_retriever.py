@@ -8,8 +8,8 @@ its ``query`` return value.
 
 from unittest import mock
 
-import retriever
-from retriever import query_documents
+from src import retriever
+from src.retriever import query_documents
 
 
 def _query_result(doc_lists):

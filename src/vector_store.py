@@ -1,7 +1,7 @@
-from config import _CHROMA_DB_PATH, _CHROMA_DB_COLLECTION
-from embedder import embed_function, get_embeddings
-from chunker import basic_char_split_with_overlap
-from loader import load_document
+from src.config import _CHROMA_DB_PATH, _CHROMA_DB_COLLECTION
+from src.embedder import embed_function, get_embeddings
+from src.chunker import basic_char_split_with_overlap
+from src.loader import load_document
 import chromadb
 from pathlib import Path
 

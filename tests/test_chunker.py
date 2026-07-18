@@ -7,7 +7,7 @@ short-input fast paths, and the invalid-overlap error path.
 
 import pytest
 
-from chunker import basic_char_split_with_overlap, recursive_char_splitter
+from src.chunker import basic_char_split_with_overlap, recursive_char_splitter
 
 
 # ---------------------------------------------------------------------------

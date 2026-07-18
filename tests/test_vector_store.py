@@ -11,8 +11,8 @@ from unittest import mock
 
 import pytest
 
-import vector_store
-from vector_store import delete_collection, list_all_chromadb, load_document_to_store
+from src import vector_store
+from src.vector_store import delete_collection, list_all_chromadb, load_document_to_store
 
 
 @pytest.fixture(autouse=True)
@@ -28,7 +28,7 @@ def reset_collection_upsert():
 # ---------------------------------------------------------------------------
 
 def test_load_document_to_store_upserts_one_entry_per_chunk(patch_embeddings):
-    with mock.patch("vector_store.load_document", return_value="a" * 1200):
+    with mock.patch("src.vector_store.load_document", return_value="a" * 1200):
         load_document_to_store("big.txt")
 
     # Default chunk size is 500 with 100 overlap -> 3 windows for 1200 chars.
@@ -43,7 +43,7 @@ def test_load_document_to_store_upserts_one_entry_per_chunk(patch_embeddings):
 
 
 def test_load_document_to_store_uses_stem_based_ids(patch_embeddings):
-    with mock.patch("vector_store.load_document", return_value="x" * 1200):
+    with mock.patch("src.vector_store.load_document", return_value="x" * 1200):
         load_document_to_store("data/docs/roman_history.txt")
 
     ids = [c.kwargs["ids"][0] for c in vector_store.collection.upsert.call_args_list]
@@ -51,28 +51,28 @@ def test_load_document_to_store_uses_stem_based_ids(patch_embeddings):
 
 
 def test_load_document_to_store_skips_document_when_loader_returns_none(patch_embeddings):
-    with mock.patch("vector_store.load_document", return_value=None):
+    with mock.patch("src.vector_store.load_document", return_value=None):
         load_document_to_store("unsupported.pdf")
 
     vector_store.collection.upsert.assert_not_called()
 
 
 def test_load_document_to_store_logs_chunk_count(patch_embeddings, capsys):
-    with mock.patch("vector_store.load_document", return_value="z" * 1200):
+    with mock.patch("src.vector_store.load_document", return_value="z" * 1200):
         load_document_to_store("log.txt")
 
     assert "3" in capsys.readouterr().out
 
 
 def test_load_document_to_store_short_text_produces_single_upsert(patch_embeddings):
-    with mock.patch("vector_store.load_document", return_value="short doc"):
+    with mock.patch("src.vector_store.load_document", return_value="short doc"):
         load_document_to_store("short.txt")
 
     assert vector_store.collection.upsert.call_count == 1
 
 
 def test_load_document_to_store_passes_chunk_text_to_embedder(patch_embeddings):
-    with mock.patch("vector_store.load_document", return_value="a" * 700):
+    with mock.patch("src.vector_store.load_document", return_value="a" * 700):
         load_document_to_store("emb.txt")
 
     # First chunk is the 500-char prefix of the input.

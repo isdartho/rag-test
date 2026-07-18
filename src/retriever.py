@@ -1,4 +1,4 @@
-from vector_store import collection
+from src.vector_store import collection
 
 def query_documents(question, n_results=2):
     results = collection.query(query_texts=question, n_results=n_results)

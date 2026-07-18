@@ -1,5 +1,5 @@
-from vector_store import load_document_to_store, delete_collection
-from generator import generate_response
+from src.vector_store import load_document_to_store, delete_collection
+from src.generator import generate_response
 from pathlib import Path
 
 class RAG:

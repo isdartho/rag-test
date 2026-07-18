@@ -1,5 +1,5 @@
-from config import _API_KEY, _BASE_URL, _MODEL
-from retriever import query_documents
+from src.config import _API_KEY, _BASE_URL, _MODEL
+from src.retriever import query_documents
 from openai import OpenAI
 
 client = OpenAI(base_url=_BASE_URL, api_key=_API_KEY)

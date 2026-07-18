@@ -9,7 +9,7 @@
 
 from unittest import mock
 
-import generator
+from src import generator
 
 
 def _chat_response(answer):
@@ -24,7 +24,7 @@ def _chat_response(answer):
 
 
 def test_build_prompt_returns_system_and_user_messages():
-    with mock.patch("retriever.query_documents", return_value=["ctx A"]):
+    with mock.patch("src.retriever.query_documents", return_value=["ctx A"]):
         messages = generator.build_prompt("What is it?")
 
     assert messages[0]["role"] == "system"
@@ -34,7 +34,7 @@ def test_build_prompt_returns_system_and_user_messages():
 
 def test_build_prompt_includes_retrieved_context_in_system_prompt():
     with mock.patch(
-        "generator.query_documents", return_value=["Roman concrete used lime.", "It set underwater."]
+        "src.generator.query_documents", return_value=["Roman concrete used lime.", "It set underwater."]
     ):
         messages = generator.build_prompt("How did it set?")
 
@@ -45,21 +45,21 @@ def test_build_prompt_includes_retrieved_context_in_system_prompt():
 
 
 def test_build_prompt_joins_context_with_blank_lines():
-    with mock.patch("generator.query_documents", return_value=["first", "second", "third"]):
+    with mock.patch("src.generator.query_documents", return_value=["first", "second", "third"]):
         messages = generator.build_prompt("q")
 
     assert "\n\n".join(["first", "second", "third"]) in messages[0]["content"]
 
 
 def test_build_prompt_queries_documents_with_n_results_three():
-    with mock.patch("generator.query_documents", return_value=[]) as qd:
+    with mock.patch("src.generator.query_documents", return_value=[]) as qd:
         generator.build_prompt("any question")
 
     qd.assert_called_once_with("any question", 3)
 
 
 def test_generate_response_returns_answer_text():
-    with mock.patch("retriever.query_documents", return_value=["ctx"]), mock.patch.object(
+    with mock.patch("src.retriever.query_documents", return_value=["ctx"]), mock.patch.object(
         generator.client.chat.completions, "create", return_value=_chat_response("It was lime.")
     ):
         answer = generator.generate_response("What was it?")
@@ -68,7 +68,7 @@ def test_generate_response_returns_answer_text():
 
 
 def test_generate_response_calls_chat_with_configured_model():
-    with mock.patch("retriever.query_documents", return_value=[]), mock.patch.object(
+    with mock.patch("src.retriever.query_documents", return_value=[]), mock.patch.object(
         generator.client.chat.completions, "create", return_value=_chat_response("ok")
     ) as create:
         generator.generate_response("q")
@@ -84,7 +84,7 @@ def test_generate_response_uses_built_prompt_messages():
         captured["messages"] = messages
         return _chat_response("answer")
 
-    with mock.patch("generator.query_documents", return_value=["c1"]), mock.patch.object(
+    with mock.patch("src.generator.query_documents", return_value=["c1"]), mock.patch.object(
         generator.client.chat.completions, "create", side_effect=fake_create
     ):
         generator.generate_response("tell me about rome")

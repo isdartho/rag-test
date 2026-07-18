@@ -1,4 +1,4 @@
-from config import _API_KEY, _BASE_URL, _EMBED_MODEL
+from src.config import _API_KEY, _BASE_URL, _EMBED_MODEL
 from chromadb.utils import embedding_functions
 from openai import OpenAI
 

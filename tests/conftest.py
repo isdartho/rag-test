@@ -8,8 +8,9 @@ hermetic, and offline we:
   the real on-disk vector store is never created.
 * Provide factories for fake embeddings and a temporary documents directory.
 
-Because ``pyproject.toml`` puts ``src`` on ``sys.path`` (flat layout, no package
-imports), every test can simply ``import embedder`` / ``from chunker import ...``.
+Because ``pyproject.toml`` puts the project root on ``sys.path``, ``src`` is
+importable as a package and every test uses absolute imports like
+``from src.chunker import ...``.
 """
 
 import sys
@@ -58,11 +59,11 @@ def fake_embedding():
 def patch_embeddings(fake_embedding):
     """Patch ``get_embeddings`` as seen *by vector_store* to return a fake vector.
 
-    ``vector_store`` does ``from embedder import get_embeddings``, so we must
-    patch the name on the ``vector_store`` module (not ``embedder``) to isolate
+    ``vector_store`` does ``from src.embedder import get_embeddings``, so we must
+    patch the name on the ``src.vector_store`` module (not ``src.embedder``) to isolate
     ``load_document_to_store`` from the live OpenAI embeddings endpoint.
     """
-    with mock.patch("vector_store.get_embeddings", return_value=fake_embedding) as m:
+    with mock.patch("src.vector_store.get_embeddings", return_value=fake_embedding) as m:
         yield m
 
 

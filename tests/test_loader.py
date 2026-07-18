@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from loader import load_document, load_text_document
+from src.loader import load_document, load_text_document
 
 
 # ---------------------------------------------------------------------------

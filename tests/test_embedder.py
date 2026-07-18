@@ -10,8 +10,8 @@ from unittest import mock
 
 import pytest
 
-import embedder
-from embedder import get_embeddings
+from src import embedder
+from src.embedder import get_embeddings
 
 
 def _fake_embedding_response(vector):
