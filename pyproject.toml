@@ -21,3 +21,6 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+markers = [
+    "integration: tests that touch real files/external services (run selectively)",
+]

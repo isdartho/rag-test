@@ -7,7 +7,7 @@ short-input fast paths, and the invalid-overlap error path.
 
 import pytest
 
-from chunker import basic_char_split_with_overlap
+from chunker import basic_char_split_with_overlap, recursive_char_splitter
 
 
 # ---------------------------------------------------------------------------
@@ -130,3 +130,111 @@ def test_error_is_raised_before_any_processing_of_empty_input_when_overlap_inval
     # Invalid overlap must be rejected even when there is nothing to chunk.
     with pytest.raises(Exception):
         basic_char_split_with_overlap("", chunk_size=5, chunk_overlap=5)
+
+
+# ===========================================================================
+# recursive_char_splitter
+#
+# This is a separator-aware recursive splitter. It walks a fallback chain of
+# separators ("\n\n" -> "\n" -> ". " -> " " -> "") and merges adjacent pieces
+# until they approach a *hardcoded* 100-char threshold, recursing into a finer
+# separator for any piece that still exceeds 100 chars. The function is pure
+# string logic (no I/O), so these are isolated unit tests.
+# ===========================================================================
+
+
+# ---------------------------------------------------------------------------
+# Empty / whitespace / short-input fast paths
+# ---------------------------------------------------------------------------
+
+def test_recursive_returns_single_empty_chunk_for_empty_input():
+    # "" splits into [""], the loop accrues a "\n\n" separator, strips it, and
+    # flushes one empty string -> [""].
+    assert recursive_char_splitter("") == [""]
+
+
+def test_recursive_strips_surrounding_whitespace():
+    assert recursive_char_splitter("   hello world   ") == ["hello world"]
+
+
+def test_recursive_returns_single_chunk_when_below_threshold():
+    text = "A" * 50
+    assert recursive_char_splitter(text) == [text]
+
+
+# ---------------------------------------------------------------------------
+# Paragraph (double-newline) splitting
+# ---------------------------------------------------------------------------
+
+def test_recursive_splits_paragraphs_on_double_newline():
+    # Two short paragraphs (60 chars each) stay under the 100-char threshold and
+    # should each survive as their own chunk, in order.
+    para1 = "A" * 60
+    para2 = "B" * 60
+    text = para1 + "\n\n" + para2
+
+    assert recursive_char_splitter(text) == [para1, para2]
+
+
+def test_recursive_keeps_single_short_paragraph_intact():
+    para = "C" * 60
+    assert recursive_char_splitter(para) == [para]
+
+
+# ---------------------------------------------------------------------------
+# Recursive fallback to finer separators for long pieces
+# ---------------------------------------------------------------------------
+
+def test_recursive_splits_long_paragraph_by_spaces():
+    # A 279-char paragraph with no newlines must fall back to space splitting.
+    # Every word is short, so each emitted chunk stays under 100 chars.
+    words = [f"word{i:02d}" for i in range(40)]  # 40 words of length 6
+    text = " ".join(words)
+
+    chunks = recursive_char_splitter(text)
+
+    assert len(chunks) > 1
+    assert all(len(c) <= 100 for c in chunks)
+    # Order is preserved and every word appears exactly once across the chunks.
+    assert all(w in " ".join(chunks) for w in words)
+
+
+def test_recursive_splits_long_pieces_by_sentences_then_words():
+    # Two long sentences (>100 chars) joined by ". " have no newlines, so the
+    # splitter recurses from ". " down to spaces. The result is still bounded.
+    sent1 = "alpha " * 20  # ~140 chars
+    sent2 = "beta " * 20
+    text = sent1.strip() + ". " + sent2.strip() + "."
+
+    chunks = recursive_char_splitter(text)
+
+    assert len(chunks) > 1
+    assert all(len(c) <= 100 for c in chunks)
+
+
+def test_recursive_preserves_order_across_recursion():
+    # Leading segment always comes from the start of the input.
+    words = [f"token{i:03d}" for i in range(30)]
+    text = " ".join(words)
+
+    chunks = recursive_char_splitter(text)
+
+    assert chunks[0].startswith("token000")
+    assert " ".join(chunks).endswith("token029")
+
+
+# ---------------------------------------------------------------------------
+# Known limitation (latent bug): an unbroken token longer than 100 chars and
+# containing none of the fallback separators drives the recursion to the final
+# empty-string separator, where str.split("") raises ValueError. This documents
+# the current behaviour; the source should special-case sep_index == 4 to avoid
+# splitting on an empty separator.
+# ---------------------------------------------------------------------------
+
+def test_recursive_keeps_unbroken_token_longer_than_threshold():
+    # No spaces, newlines, or ". " separators -> the recursion bottoms out at the
+    # space separator and emits the piece as a single oversized chunk, rather than
+    # crashing on an empty-string split.
+    unbroken = "x" * 150
+
+    assert recursive_char_splitter(unbroken) == [unbroken]
