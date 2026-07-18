@@ -34,7 +34,6 @@ def recursive_char_splitter(data: str):
         sub_chunks = []
         final_chunks = []
         chunks = data.split(seps[sep_index])
-        import pdb
         merge_chunk = ""
         for chunk in chunks:
             chunk = chunk.strip()
