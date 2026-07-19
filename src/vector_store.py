@@ -40,3 +40,9 @@ def list_all_chromadb():
     print("Documents:", all_objects["documents"])
     print("Metadata:", all_objects["metadatas"])
     print("Embeddings:", all_objects["embeddings"])
+
+def list_all_files():
+    all_files = collection.get(
+        include=["documents"]
+    )
+    return [file_ids.rsplit("_", maxsplit=1)[0] for file_ids in all_files["ids"]]
