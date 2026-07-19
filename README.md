@@ -1,49 +1,61 @@
-# rag-test
+# RAG Chat (rag-test)
 
-A minimal **Retrieval-Augmented Generation (RAG)** pipeline in Python. It loads
-text documents, splits them into overlapping chunks, embeds the chunks with an
-OpenAI-compatible embedding model, stores them in a local [ChromaDB](https://www.trychroma.com/)
-vector store, and answers questions by retrieving relevant chunks and passing
-them as context to a chat model.
+A terminal-based **Retrieval-Augmented Generation (RAG)** chat application built with Python and [Textual](https://textual.textualize.io/). It loads text and PDF documents, splits them into chunks, embeds them using an OpenAI-compatible API, stores them in a local persistent [ChromaDB](https://www.trychroma.com/) vector store, and provides an interactive terminal user interface to query the document store and manage ingestion.
 
-> This is a learning/experimentation project. The end-to-end pipeline lives in
-> `main.py`; the `src/` package contains a modular refactor of the same pieces.
+### Application Screenshot
+![RAG Chat TUI Screenshot](media/rag_chat_screen.png)
 
-## How it works
+---
 
-![Basic RAG pipeline design](media/basic_rag_pipeline.png)
+## Features
 
-1. **Load** — read `.txt` documents from a directory.
-2. **Chunk** — split each document into overlapping character windows.
-3. **Embed** — generate embeddings for each chunk via an OpenAI-compatible API.
-4. **Store** — upsert chunk text + embeddings into a persistent Chroma collection.
-5. **Query** — embed the question, retrieve the most similar chunks, and ask the
-   chat model to answer using only that context.
+- **Interactive TUI Chat**: A terminal-based user interface using Textual featuring styled text bubbles for **Question:** and **Answer:** with custom styling.
+- **Asynchronous Execution**: Queries and document ingestion run in background thread workers so the user interface remains completely responsive and interactive during network or database operations.
+- **Dynamic In-Memory File Counter**: A clickable button displaying the count of files indexed in the database (loaded directly from your persistent ChromaDB store at startup). Click the button to output the sorted list of loaded files directly into the chat.
+- **Slash Commands**:
+  - `/ingest <path>`: Ingest and index a new file or directory of documents directly from the chat prompt dynamically.
+- **Visual Feedback**: The input area is disabled and shows a `Thinking...` / `Ingesting...` status during background tasks to prevent overlapping requests.
+
+---
+
+## How It Works
+
+![RAG Chat Flow](media/basic_rag_pipeline.png)
+
+
+1. **Ingest**: Provide a file or directory path using the `/ingest` command.
+2. **Chunk**: Split document text into overlapping windows.
+3. **Embed**: Generate embeddings for chunks using an OpenAI-compatible API.
+4. **Store**: Index embeddings and texts into a persistent ChromaDB database.
+5. **Query**: Ask a question. The system embeds the query, retrieves the most similar chunks from ChromaDB, builds a prompt, and streams/generates the answer from the LLM.
+
+---
 
 ## Requirements
 
-- Python **≥ 3.14**
+- Python **≥ 3.10**
 - [uv](https://docs.astral.sh/uv/) for dependency management
-- An OpenAI-compatible API endpoint (the code is configured for a Gemini-compatible
-  gateway, but any OpenAI-style base URL works)
+- An OpenAI-compatible API endpoint (such as OpenAI, Gemini, LocalAI, etc.)
+
+---
 
 ## Setup
 
-```bash
-# Install dependencies (creates .venv automatically)
-uv sync
-```
+1. **Install dependencies**:
+   ```bash
+   uv sync
+   ```
 
-Create a `.env` file in the project root:
-
-```dotenv
-OPENAI_API_KEY=your-api-key
-OPENAI_BASE_URL=https://your-openai-compatible-endpoint/v1
-OPENAI_MODEL=your-chat-model
-OPENAI_EMBEDDING_MODEL=your-embedding-model
-CHROMA_DB_PERSIST_PATH=chroma_store
-CHROMA_DB_COLLECTION=doc_col
-```
+2. **Configure your environment**:
+   Create a `.env` file in the project root:
+   ```dotenv
+   OPENAI_API_KEY=your-api-key
+   OPENAI_BASE_URL=https://your-openai-compatible-endpoint/v1
+   OPENAI_MODEL=your-chat-model
+   OPENAI_EMBEDDING_MODEL=your-embedding-model
+   CHROMA_DB_PERSIST_PATH=chroma_store
+   CHROMA_DB_COLLECTION=doc_col
+   ```
 
 | Variable                 | Description                                        |
 | ------------------------ | -------------------------------------------------- |
@@ -54,64 +66,61 @@ CHROMA_DB_COLLECTION=doc_col
 | `CHROMA_DB_PERSIST_PATH` | Directory where the Chroma store is persisted      |
 | `CHROMA_DB_COLLECTION`   | Name of the Chroma collection                      |
 
+---
+
 ## Usage
 
-Place your `.txt` documents in a directory (e.g. `data/documents/`) and run the
-pipeline:
-
+Start the RAG Chat application:
 ```bash
 uv run python main.py
 ```
 
-`main.py` ingests the documents into the vector store, then runs a built-in list
-of sample questions and prints the generated answers.
+### Interactions:
+- **Chat**: Type any question and press `Enter` to ask.
+- **Ingest Documents**: Ingest new files or folders on the fly:
+  ```text
+  /ingest ./data/documents/rag.pdf
+  ```
+- **List Indexed Files**: Click the **`[X] File(s) Loaded`** button next to the input prompt to list all documents currently in the vector store.
+- **Exit**: Use `Ctrl+Q` or `Ctrl+C` to quit the app.
 
-> **Note:** `main.py` currently reads from `./documents` and persists to
-> `chroma_store`. Adjust the paths in `main.py` (or your `.env`) to point at the
-> `data/` directory if you keep documents there.
+---
 
-## Project structure
+## Project Structure
 
 ```
 rag-test/
-├── main.py              # End-to-end RAG pipeline (ingest + query loop)
-├── src/                 # Modular refactor of the pipeline
-│   ├── config.py        # Loads settings from environment variables
-│   ├── loader.py        # Reads text documents from disk
-│   ├── chunker.py       # Character-based chunking with overlap
-│   ├── embedder.py      # OpenAI embedding client + embedding function
-│   ├── vector_store.py  # ChromaDB persistent client + collection
-│   └── pdfread.py       # PDF text extraction (PyPDF2) — experimental
+├── main.py              # Textual TUI Application Entry Point
+├── src/                 # RAG Core Pipeline Modules
+│   ├── config.py        # Settings loader from environment
+│   ├── loader.py        # Document text reader (.txt, .pdf, etc)
+│   ├── chunker.py       # Text chunking algorithm
+│   ├── embedder.py      # OpenAI Embedding Client setup
+│   ├── generator.py     # Prompt compiler and LLM chat client
+│   ├── pipeline.py      # Main RAG orchestration class
+│   └── vector_store.py  # ChromaDB persistent storage interface
 ├── tests/               # Pytest unit tests
 ├── data/
-│   ├── documents/       # Sample source documents (.txt, .pdf)
+│   ├── documents/       # Sample source documents
 │   └── chroma_store/    # Persisted vector store (generated)
 ├── pyproject.toml
 └── uv.lock
 ```
 
+---
+
 ## Testing
 
-Tests are written with `pytest`:
-
+Run tests with `pytest`:
 ```bash
-# Run the full suite
+# Run full suite
 uv run pytest
 
 # Run with coverage
 uv run pytest --cov=chunker --cov-report=term-missing
 ```
 
-Test configuration lives in `pyproject.toml` (`[tool.pytest.ini_options]`), which
-adds `src/` to the path so modules import cleanly.
-
-## Dependencies
-
-- **chromadb** — local persistent vector database
-- **openai** — client for the OpenAI-compatible chat + embedding API
-- **langchain-text-splitters** — `RecursiveCharacterTextSplitter` used in `main.py`
-- **pypdf2** — PDF text extraction
-- **python-dotenv** — loads configuration from `.env`
+---
 
 ## License
 
