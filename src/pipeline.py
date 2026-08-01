@@ -35,6 +35,6 @@ class RAG:
     
     def ask(self, query:str):
         print(f"Question: {query}")
-        resp = generate_response(query)
+        resp, context = generate_response(query)
         print(f"Answer: {resp}")
-        return resp
+        return resp, context

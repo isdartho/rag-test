@@ -1,21 +1,36 @@
 from src.pipeline import RAG
 from textual import work
 from textual.app import App, ComposeResult
-from textual.widgets import Header, Footer, Input, Label, Markdown, Button
+from textual.widgets import Header, Footer, Input, Label, Markdown, Button, Collapsible
 from textual.containers import Horizontal, VerticalScroll, Container
 
 class ChatRow(Container):
-    def __init__(self, type: str, content: str):
+    def __init__(self, type: str, content: str, context: str = ""):
         super().__init__(classes=type)
         self.type = type
         self.content = content
+        self.context = context
 
     def compose(self):
-        yield Markdown(self.content)
+        yield Markdown(self.content, id="main_content")
+        with Collapsible(title="Retrieved Chunk", collapsed=True, id="context_collapsible"):
+            yield Markdown(self.context if self.context else "", id="context_body")
 
-    def update_content(self, new_content: str) -> None:
+    def on_mount(self) -> None:
+        if not self.context:
+            self.query_one("#context_collapsible").display = False
+
+    def update_content(self, new_content: str, context: str = "") -> None:
         self.content = new_content
-        self.query_one(Markdown).update(new_content)
+        self.context = context
+        self.query_one("#main_content", Markdown).update(new_content)
+        
+        collapsible = self.query_one("#context_collapsible", Collapsible)
+        if context:
+            self.query_one("#context_body", Markdown).update(context)
+            collapsible.display = True
+        else:
+            collapsible.display = False
 
 class RAGApp(App):
     CSS = """
@@ -74,6 +89,17 @@ class RAGApp(App):
         color: $text-muted;
         padding: 0 2;
         text-align: center;
+    }
+
+    Collapsible {
+        margin-top: 1;
+        background: transparent;
+    }
+
+    #context_body {
+        background: $background-darken-2;
+        padding: 1;
+        border: solid $accent;
     }
     """
 
@@ -145,8 +171,8 @@ class RAGApp(App):
     @work(thread=True)
     def fetch_answer(self, message: str, answer_row: ChatRow) -> None:
         try:
-            resp = self.rag.ask(message)
-            self.call_from_thread(self.update_answer, answer_row, f"**Answer:** {resp}")
+            resp, context = self.rag.ask(message)
+            self.call_from_thread(self.update_answer, answer_row, f"**Answer:** {resp}", context)
         except Exception as e:
             self.call_from_thread(self.update_answer, answer_row, f"**Answer:** *Error:* {str(e)}")
 
@@ -173,8 +199,8 @@ class RAGApp(App):
         except Exception as e:
             self.call_from_thread(self.update_answer, answer_row, f"**Answer:** *Error during ingestion:* {str(e)}")
 
-    def update_answer(self, answer_row: ChatRow, content: str) -> None:
-        answer_row.update_content(content)
+    def update_answer(self, answer_row: ChatRow, content: str, context: str = "") -> None:
+        answer_row.update_content(content, context)
         
         # Update the files counter button label
         self.update_files_button()
